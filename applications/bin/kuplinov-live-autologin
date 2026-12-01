@@ -1,0 +1,12 @@
+#!/bin/sh
+# Автовход ТОЛЬКО в live-режиме (с флешки). В установленной системе ничего не делает.
+grep -qw 'boot=live' /proc/cmdline || exit 0
+u="$(getent passwd | awk -F: '$3>=1000 && $3<60000 {print $1; exit}')"
+[ -n "$u" ] || exit 0
+
+# Убрать пароль у live-пользователя (вход без пароля)
+passwd -d "$u" 2>/dev/null || true
+
+mkdir -p /etc/lightdm/lightdm.conf.d
+printf '[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\nautologin-session=openbox\n' "$u" \
+  > /etc/lightdm/lightdm.conf.d/60-kuplinov-live.conf

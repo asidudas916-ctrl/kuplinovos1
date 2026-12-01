@@ -1,0 +1,12 @@
+[Unit]
+Description=KuplinovOS live autologin
+After=live-config.service
+Before=display-manager.service lightdm.service
+ConditionKernelCommandLine=boot=live
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/kuplinov-live-autologin
+
+[Install]
+WantedBy=multi-user.target

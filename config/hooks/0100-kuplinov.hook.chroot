@@ -1,0 +1,39 @@
+#!/bin/sh
+set -e
+# Локали
+sed -i 's/^# *ru_RU.UTF-8/ru_RU.UTF-8/; s/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+locale-gen || true
+
+# Openbox: стандартный rc.xml + наш патч (тема, кнопки слева, горячие клавиши)
+mkdir -p /etc/skel/.config/openbox
+cp /etc/xdg/openbox/rc.xml /etc/skel/.config/openbox/rc.xml
+perl -0pi /usr/share/kuplinov/rc-patch.pl /etc/skel/.config/openbox/rc.xml
+chmod +x /etc/skel/.config/openbox/autostart
+
+# Название системы
+sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="KuplinovOS 1.0"/' /etc/os-release || true
+printf 'KuplinovOS 1.0 \\n \\l\n\n' > /etc/issue
+
+# Загрузочный экран
+plymouth-set-default-theme -R kuplinov || true
+
+# Кэш иконок
+gtk-update-icon-cache -f /usr/share/icons/hicolor 2>/dev/null || true
+
+# Спрятать дублирующие стандартные ярлыки (остаются «Kuplinov …»)
+for f in pcmanfm lxterminal mousepad lxtask synaptic netsurf-gtk mpv; do
+  p=/usr/share/applications/$f.desktop
+  if [ -f "$p" ]; then
+    if ! grep -q '^NoDisplay=true' "$p"; then
+      sed -i '/^\[Desktop Entry\]/a NoDisplay=true' "$p"
+    fi
+  fi
+done
+
+# Лишние службы
+for s in ModemManager bluetooth cups avahi-daemon apt-daily.timer apt-daily-upgrade.timer; do
+  systemctl disable "$s" 2>/dev/null || true
+done
+
+# Автовход в live-режиме
+systemctl enable kuplinov-live-autologin.service || true
